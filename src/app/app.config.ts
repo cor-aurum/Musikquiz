@@ -1,10 +1,11 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes)
-  ]
+    // Hash-Routing, damit auch statisches Hosting (z. B. GitHub Pages) bei jedem Link die App ausliefert.
+    provideRouter(routes, withHashLocation(), withComponentInputBinding()),
+  ],
 };

@@ -1,0 +1,189 @@
+<div class="backdrop" (click)="cancelled.emit()"></div>
+<section class="dialog card" role="dialog" aria-modal="true" [attr.aria-label]="title()">
+  <div class="dialog-head">
+    <h2>{{ title() }}</h2>
+    <button class="btn ghost icon" type="button" (click)="cancelled.emit()" aria-label="Schließen">
+      ✕
+    </button>
+  </div>
+
+  <div class="field-group">
+    <span class="label">Fragetyp</span>
+    <div class="toggle">
+      @for (t of types; track t.value) {
+        <button type="button" [class.on]="draft.type === t.value" (click)="draft.type = t.value">
+          {{ t.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <label class="field">
+    Kategorie
+    <select [(ngModel)]="draft.categoryId">
+      @for (c of categories(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="field">
+    @switch (draft.type) {
+      @case ('action') {
+        Aufgabe (steht so auf dem Antwortbogen)
+      }
+      @default {
+        Frage
+      }
+    }
+    <textarea
+      rows="3"
+      [(ngModel)]="draft.text"
+      [placeholder]="
+        draft.type === 'action'
+          ? 'z. B. Spielt den Choral nur auf dem Mundstück – die anderen raten.'
+          : 'z. B. Wie viele Ventile hat eine Tuba?'
+      "
+    ></textarea>
+  </label>
+
+  @switch (draft.type) {
+    @case ('choice') {
+      <div class="field-group">
+        <span class="label">Antworten – die richtige mit dem Kreis markieren</span>
+        @for (option of draft.options; track $index; let i = $index) {
+          <div class="option" [class.correct]="draft.correct === i">
+            <input
+              type="radio"
+              name="correct"
+              [checked]="draft.correct === i"
+              (change)="draft.correct = i"
+              [attr.aria-label]="'Antwort ' + letters[i] + ' ist richtig'"
+            />
+            <strong>{{ letters[i] }}</strong>
+            <input
+              type="text"
+              [(ngModel)]="draft.options[i]"
+              [placeholder]="'Antwort ' + letters[i]"
+            />
+            <button
+              class="btn ghost icon"
+              type="button"
+              (click)="removeOption(i)"
+              [disabled]="draft.options.length <= 2"
+              aria-label="Antwort entfernen"
+            >
+              ✕
+            </button>
+          </div>
+        }
+        @if (draft.options.length < letters.length) {
+          <button class="btn sm add" type="button" (click)="addOption()">+ Antwort</button>
+        }
+        <p class="muted small">
+          Tipp: In der Quiz-Zusammenstellung lässt sich die Reihenfolge je Gruppe mischen.
+        </p>
+      </div>
+    }
+    @case ('text') {
+      <div class="grid">
+        <label class="field">
+          Richtige Antwort
+          <input type="text" [(ngModel)]="draft.answer" />
+        </label>
+        <label class="field">
+          Schreiblinien auf dem Bogen
+          <input type="number" min="1" max="8" [(ngModel)]="draft.lines" />
+        </label>
+      </div>
+      <label class="field">
+        Ebenfalls richtig (eine Antwort pro Zeile)
+        <textarea rows="2" [(ngModel)]="draft.alternatives"></textarea>
+      </label>
+    }
+    @case ('estimate') {
+      <div class="grid">
+        <label class="field">
+          Richtige Zahl
+          <input type="number" [(ngModel)]="draft.estimate" />
+        </label>
+        <label class="field">
+          Einheit (optional)
+          <input type="text" [(ngModel)]="draft.unit" placeholder="z. B. cm, Jahr, Stück" />
+        </label>
+      </div>
+      <p class="muted small">
+        Die Gruppe, die am nächsten liegt, bekommt alle Punkte, die anderen abgestuft nach Platz. Im
+        Quiz lässt sich eine Schätzfrage als Stichfrage bei Punktgleichheit wählen.
+      </p>
+    }
+    @case ('action') {
+      <label class="field">
+        Ablauf für die Spielleitung (steht nur im Lösungsbogen)
+        <textarea rows="3" [(ngModel)]="draft.instructions"></textarea>
+      </label>
+      <label class="field">
+        Material
+        <input
+          type="text"
+          [(ngModel)]="draft.materials"
+          placeholder="z. B. Stoppuhr, Kärtchen mit Choraltiteln"
+        />
+      </label>
+      <div class="grid">
+        <label class="field">
+          Wertung
+          <select [(ngModel)]="draft.scoring">
+            @for (s of scorings; track s.value) {
+              <option [value]="s.value">{{ s.label }}</option>
+            }
+          </select>
+        </label>
+        @if (draft.scoring !== 'jury') {
+          <label class="field">
+            Einheit des Messwerts
+            <input type="text" [(ngModel)]="draft.unit" placeholder="z. B. s, Töne" />
+          </label>
+        }
+      </div>
+      <p class="muted small">
+        @if (draft.scoring === 'jury') {
+          Die Jury vergibt beim Auswerten 0 bis {{ draft.points }} Punkte.
+        } @else {
+          Beim Auswerten wird der Messwert eingetragen; die beste Gruppe bekommt alle Punkte, die
+          anderen abgestuft nach Platz.
+        }
+      </p>
+    }
+  }
+
+  <div class="grid three">
+    <label class="field">
+      Schwierigkeit
+      <select [(ngModel)]="draft.difficulty">
+        @for (d of difficulties; track d.value) {
+          <option [ngValue]="d.value">{{ d.label }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      Punkte
+      <input type="number" min="0" step="0.5" [(ngModel)]="draft.points" />
+    </label>
+  </div>
+
+  <label class="field">
+    Erklärung für den Lösungsbogen (optional)
+    <textarea rows="2" [(ngModel)]="draft.explanation"></textarea>
+  </label>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <div class="row actions">
+    <span class="spacer"></span>
+    <button class="btn" type="button" (click)="cancelled.emit()">Abbrechen</button>
+    <button class="btn primary" type="button" (click)="save()">Speichern</button>
+  </div>
+</section>

@@ -1,0 +1,256 @@
+<div class="page">
+  @if (quiz(); as quiz) {
+    <div class="page-head">
+      <div>
+        <a class="muted small" [routerLink]="['/quiz', quiz.id]">← Zusammenstellung</a>
+        <h1>Auswertung: {{ quiz.title }}</h1>
+      </div>
+      <div class="row">
+        <div class="toggle">
+          <button type="button" [class.on]="mode() === 'group'" (click)="mode.set('group')">
+            Nach Gruppe
+          </button>
+          <button type="button" [class.on]="mode() === 'question'" (click)="mode.set('question')">
+            Nach Frage
+          </button>
+        </div>
+        <a class="btn brass" [routerLink]="['/quiz', quiz.id, 'rangliste']">Rangliste →</a>
+      </div>
+    </div>
+
+    @if (quiz.questions.length === 0) {
+      <div class="card empty">
+        Dieses Quiz hat noch keine Fragen.
+        <a [routerLink]="['/quiz', quiz.id]">Fragen zusammenstellen</a>
+      </div>
+    } @else if (mode() === 'group') {
+      <div class="groups">
+        @for (g of groups(); track g.group) {
+          <button
+            type="button"
+            class="group-chip"
+            [class.active]="g.group === group()"
+            [class.complete]="g.complete"
+            [class.partial]="!g.complete && g.score.evaluated > 0"
+            (click)="selectGroup(g.group)"
+            [title]="g.name || 'Gruppe ' + g.group"
+          >
+            <strong>{{ g.group }}</strong>
+            <span>{{ g.score.points }}</span>
+          </button>
+        }
+      </div>
+
+      @if (current(); as g) {
+        <div class="layout">
+          <section class="card stack side">
+            <h2>Gruppe {{ g.group }}</h2>
+            <label class="field">
+              Gruppenname (vom Bogen)
+              <input
+                type="text"
+                [ngModel]="g.name"
+                (ngModelChange)="setGroupName(g.group, $event)"
+                placeholder="z. B. Die Ventilatoren"
+              />
+            </label>
+            <div class="score">
+              <span class="big">{{ g.score.points }}</span>
+              <span class="muted">von {{ g.score.max }} Punkten</span>
+            </div>
+            @if (quiz.jokerEnabled) {
+              <label class="field">
+                Joker (doppelte Punkte)
+                <select
+                  [ngModel]="quiz.jokers[g.group] ?? ''"
+                  (ngModelChange)="setJoker(g.group, $event)"
+                >
+                  <option value="">kein Joker angekreuzt</option>
+                  @for (c of jokerCategories(); track c.id) {
+                    <option [value]="c.id">{{ c.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <div class="muted small">
+              {{ g.score.evaluated }} von {{ quiz.questions.length }} Fragen ausgewertet ·
+              {{ g.score.correct }} richtig
+            </div>
+
+            @if (choiceNumbers().length > 0) {
+              <div class="quick stack">
+                <label class="field">
+                  Schnelleingabe Multiple Choice
+                  <input
+                    type="text"
+                    class="mono"
+                    [ngModel]="quickInput()"
+                    (ngModelChange)="quickInput.set($event)"
+                    (keydown.enter)="applyQuickInput()"
+                    placeholder="z. B. ABDC-A"
+                  />
+                </label>
+                <p class="muted small">
+                  Buchstaben vom Bogen der Reihe nach für die Fragen
+                  {{ choiceNumbers().join(', ') }}; „-“ für leer oder mehrfach angekreuzt. Enter
+                  übernimmt.
+                </p>
+                <button class="btn sm" type="button" (click)="applyQuickInput()">Übernehmen</button>
+                @if (quickMessage()) {
+                  <p class="ok small">{{ quickMessage() }}</p>
+                }
+              </div>
+            }
+
+            <button
+              class="btn sm"
+              type="button"
+              [disabled]="g.complete"
+              (click)="markOpenAsWrong()"
+              title="Alle noch nicht ausgewerteten Fragen dieser Gruppe als falsch werten"
+            >
+              Offene als falsch werten
+            </button>
+            <button class="btn sm ghost" type="button" (click)="reprint()">
+              Bogen dieser Gruppe nachdrucken
+            </button>
+            <div class="row nav">
+              <button class="btn" type="button" [disabled]="g.group === 1" (click)="step(-1)">
+                ← Vorige
+              </button>
+              <span class="spacer"></span>
+              <button
+                class="btn primary"
+                type="button"
+                [disabled]="g.group === quiz.groupCount"
+                (click)="step(1)"
+              >
+                Nächste →
+              </button>
+            </div>
+          </section>
+
+          <section class="card questions">
+            @for (q of quiz.questions; track q.id; let i = $index) {
+              <div class="q-row" [class.open]="answer(g.group, q) === undefined">
+                <span class="num">{{ i + 1 }}</span>
+                <div class="q-body">
+                  <div class="q-text">{{ q.text }}</div>
+                  <div class="muted small">
+                    @if (q.type === 'choice') {
+                      Richtig auf diesem Bogen:
+                      <strong>{{ correctLetter(quiz, g.group, q) }}</strong> ({{
+                        q.options[q.correct]
+                      }})
+                      @if (pickedText(q, answer(g.group, q)); as picked) {
+                        · angekreuzt: {{ picked }}
+                      }
+                    } @else {
+                      {{ q.type === 'action' ? 'Wertung' : 'Lösung' }}:
+                      <strong>{{ solution(q) }}</strong>
+                    }
+                  </div>
+                </div>
+                <app-answer-input
+                  [quiz]="quiz"
+                  [group]="g.group"
+                  [question]="q"
+                  [value]="answer(g.group, q)"
+                  (changed)="setAnswer(g.group, q, $event)"
+                />
+                <span class="pts">
+                  @if (points(g.group, q); as p) {
+                    +{{ p }}
+                  } @else if (points(g.group, q) === 0) {
+                    0
+                  }
+                </span>
+              </div>
+            }
+          </section>
+        </div>
+      }
+    } @else {
+      @if (question(); as q) {
+        <div class="question-nav row">
+          <button class="btn" type="button" [disabled]="questionIndex() === 0" (click)="step(-1)">
+            ← Vorige Frage
+          </button>
+          <select
+            [ngModel]="questionIndex()"
+            (ngModelChange)="questionIndex.set(+$event)"
+            aria-label="Frage wählen"
+          >
+            @for (question of quiz.questions; track question.id; let i = $index) {
+              <option [ngValue]="i">{{ i + 1 }}. {{ question.text }}</option>
+            }
+          </select>
+          <button
+            class="btn primary"
+            type="button"
+            [disabled]="questionIndex() === quiz.questions.length - 1"
+            (click)="step(1)"
+          >
+            Nächste Frage →
+          </button>
+        </div>
+
+        <section class="card stack">
+          <div>
+            <h2>{{ questionIndex() + 1 }}. {{ q.text }}</h2>
+            @if (q.type === 'choice') {
+              <p class="muted">
+                Richtig: <strong>{{ q.options[q.correct] }}</strong>
+                @if (quiz.shuffleOptions) {
+                  · der Buchstabe ist je Gruppe verschieden (steht in der Zeile)
+                }
+              </p>
+            } @else {
+              <p class="muted">
+                {{ q.type === 'action' ? 'Wertung' : 'Lösung' }}: <strong>{{ solution(q) }}</strong>
+              </p>
+            }
+            @if (q.type === 'action') {
+              <p class="small">{{ q.instructions }}</p>
+            }
+            @if (q.id === quiz.tiebreakerId) {
+              <p class="chip green">Stichfrage bei Punktgleichheit</p>
+            }
+            @if (q.explanation) {
+              <p class="muted small">
+                <em>{{ q.explanation }}</em>
+              </p>
+            }
+          </div>
+
+          <div class="by-question">
+            @for (g of groups(); track g.group) {
+              <div class="g-row" [class.open]="answer(g.group, q) === undefined">
+                <span class="g-name">
+                  <strong>{{ g.group }}</strong>
+                  @if (g.name) {
+                    {{ g.name }}
+                  }
+                </span>
+                @if (q.type === 'choice') {
+                  <span class="muted small">richtig: {{ correctLetter(quiz, g.group, q) }}</span>
+                }
+                <app-answer-input
+                  [quiz]="quiz"
+                  [group]="g.group"
+                  [question]="q"
+                  [value]="answer(g.group, q)"
+                  (changed)="setAnswer(g.group, q, $event)"
+                />
+              </div>
+            }
+          </div>
+        </section>
+      }
+    }
+  } @else {
+    <div class="card empty">
+      Dieses Quiz gibt es nicht (mehr). <a routerLink="/">Zur Übersicht</a>
+    </div>
+  }
+</div>

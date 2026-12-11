@@ -1,0 +1,119 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(20 24 40 / 45%);
+  z-index: 50;
+}
+
+.dialog {
+  position: fixed;
+  z-index: 51;
+  top: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem 1.4rem;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+
+  &.three {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  .label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+}
+
+.toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+
+  button {
+    flex: 1;
+    border: 0;
+    background: #fff;
+    padding: 0.42rem 0.8rem;
+    font: inherit;
+    cursor: pointer;
+
+    &.on {
+      background: var(--navy);
+      color: #fff;
+    }
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 8px;
+
+  &.correct {
+    background: var(--green-light);
+  }
+
+  input[type='radio'] {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--green);
+  }
+
+  strong {
+    width: 1.2rem;
+  }
+}
+
+.add {
+  align-self: flex-start;
+}
+
+.error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--red-light);
+  color: var(--red);
+}
+
+.actions {
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 600px) {
+  .grid,
+  .grid.three {
+    grid-template-columns: 1fr;
+  }
+}

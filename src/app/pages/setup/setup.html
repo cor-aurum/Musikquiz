@@ -1,0 +1,312 @@
+<div class="page">
+  @if (quiz(); as quiz) {
+    <div class="page-head">
+      <div>
+        <a class="muted small" routerLink="/">← Alle Quizze</a>
+        <h1>{{ quiz.title || 'Quiz' }} zusammenstellen</h1>
+      </div>
+      <div class="row">
+        <a class="btn" [routerLink]="['/quiz', quiz.id, 'auswertung']">Zur Auswertung →</a>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="stack">
+        <section class="card stack">
+          <h2>Allgemein</h2>
+          <label class="field">
+            Titel
+            <input type="text" [ngModel]="quiz.title" (ngModelChange)="set('title', $event)" />
+          </label>
+          <label class="field">
+            Untertitel (z. B. Anlass, Ort)
+            <input
+              type="text"
+              [ngModel]="quiz.subtitle"
+              (ngModelChange)="set('subtitle', $event)"
+              placeholder="z. B. Bläserfreizeit 2027"
+            />
+          </label>
+          <div class="two">
+            <label class="field">
+              Datum
+              <input type="date" [ngModel]="quiz.date" (ngModelChange)="set('date', $event)" />
+            </label>
+            <label class="field">
+              Anzahl Gruppen
+              <input
+                type="number"
+                min="1"
+                max="200"
+                [ngModel]="quiz.groupCount"
+                (ngModelChange)="setGroupCount($event)"
+              />
+            </label>
+          </div>
+          <label class="check">
+            <input
+              type="checkbox"
+              [ngModel]="quiz.shuffleOptions"
+              (ngModelChange)="set('shuffleOptions', $event)"
+            />
+            Antworten je Gruppe mischen (gegen Abschreiben)
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              [ngModel]="quiz.showCategories"
+              (ngModelChange)="set('showCategories', $event)"
+            />
+            Kategorien als Überschriften drucken
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              [ngModel]="quiz.jokerEnabled"
+              (ngModelChange)="set('jokerEnabled', $event)"
+            />
+            Joker: Jede Gruppe kreuzt eine Kategorie an, die doppelt zählt
+          </label>
+          <label class="field">
+            Stichfrage bei Punktgleichheit
+            <select
+              [ngModel]="quiz.tiebreakerId"
+              (ngModelChange)="set('tiebreakerId', $event)"
+              [disabled]="estimates().length === 0"
+            >
+              <option value="">
+                {{ estimates().length ? 'keine' : 'keine (erst eine Schätzfrage hinzufügen)' }}
+              </option>
+              @for (e of estimates(); track e.question.id) {
+                <option [value]="e.question.id">{{ e.number }}. {{ e.question.text }}</option>
+              }
+            </select>
+          </label>
+          @if (hasResults()) {
+            <p class="warn small">
+              Es gibt schon Auswertungen. Nach dem Drucken Fragen und „Mischen“ nicht mehr ändern,
+              sonst passen Bögen und Auswertung nicht mehr zusammen.
+            </p>
+          }
+        </section>
+
+        <section class="card stack">
+          <h2>Fragen ziehen</h2>
+          <p class="muted small">Zufällig aus dem Katalog, Anzahl je Kategorie:</p>
+          <div class="counts">
+            @for (c of catalog.categories(); track c.id) {
+              <label>
+                <span>{{ c.name }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  [ngModel]="counts()[c.id]"
+                  (ngModelChange)="setCount(c.id, $event)"
+                />
+                <span class="muted small">/ {{ catalog.countByCategory().get(c.id) ?? 0 }}</span>
+              </label>
+            }
+          </div>
+          <div class="row">
+            @for (d of difficulties; track d.value) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="drawDifficulties().includes(d.value)"
+                  (change)="toggleDifficulty(d.value, $any($event.target).checked)"
+                />
+                {{ d.label }}
+              </label>
+            }
+          </div>
+          <label class="check">
+            <input
+              type="checkbox"
+              [ngModel]="avoidUsed()"
+              (ngModelChange)="avoidUsed.set($event)"
+            />
+            Fragen aus anderen Quizzen möglichst vermeiden
+          </label>
+          <div class="row">
+            <button
+              class="btn primary"
+              type="button"
+              [disabled]="drawTotal() === 0 || drawDifficulties().length === 0"
+              (click)="draw(true)"
+            >
+              {{ drawTotal() }} Fragen ziehen
+            </button>
+            <button
+              class="btn"
+              type="button"
+              [disabled]="drawTotal() === 0 || drawDifficulties().length === 0"
+              (click)="draw(false)"
+            >
+              Zur Auswahl hinzufügen
+            </button>
+          </div>
+        </section>
+
+        <section class="card stack print-box">
+          <h2>Drucken</h2>
+          <p class="muted small">
+            {{ quiz.groupCount }} Antwortbögen (je Gruppe einer, mit Gruppennummer) in einer
+            PDF-Datei, dazu ein Lösungsbogen für die Spielleitung.
+          </p>
+          <div class="row">
+            <button
+              class="btn brass"
+              type="button"
+              [disabled]="quiz.questions.length === 0 || busy()"
+              (click)="downloadSheets()"
+            >
+              ⬇ Antwortbögen (PDF)
+            </button>
+            <button
+              class="btn"
+              type="button"
+              [disabled]="quiz.questions.length === 0 || busy()"
+              (click)="downloadSolutions()"
+            >
+              ⬇ Lösungsbogen (PDF)
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card stack">
+          <div class="row">
+            <h2>Auswahl</h2>
+            <span class="chip">{{ quiz.questions.length }} Fragen</span>
+            @for (t of typeCounts(); track t.label) {
+              <span class="chip">{{ t.count }} {{ t.label }}</span>
+            }
+            <span class="chip brass">{{ totalPoints() }} Punkte</span>
+            <span class="spacer"></span>
+            <button
+              class="btn sm ghost"
+              type="button"
+              (click)="sortQuestions()"
+              [disabled]="quiz.questions.length < 2"
+            >
+              Nach Kategorie sortieren
+            </button>
+            <button
+              class="btn sm ghost danger"
+              type="button"
+              (click)="clearQuestions()"
+              [disabled]="quiz.questions.length === 0"
+            >
+              Leeren
+            </button>
+          </div>
+
+          @if (outdated() > 0) {
+            <p class="warn small row">
+              {{ outdated() }} Fragen wurden im Katalog geändert.
+              <button class="btn sm" type="button" (click)="refreshFromCatalog()">
+                Änderungen übernehmen
+              </button>
+            </p>
+          }
+
+          <ol class="selection">
+            @for (
+              q of quiz.questions;
+              track q.id;
+              let i = $index;
+              let first = $first;
+              let last = $last
+            ) {
+              <li>
+                <span class="num">{{ i + 1 }}</span>
+                <div class="q">
+                  <div>{{ q.text }}</div>
+                  <div class="row meta">
+                    <span class="chip brass">{{ categoryName(q) }}</span>
+                    <span class="chip" [class.brass]="q.type === 'action'">{{
+                      typeLabel(q, true)
+                    }}</span>
+                    @if (q.id === quiz.tiebreakerId) {
+                      <span class="chip green">Stichfrage</span>
+                    }
+                    <span class="chip">{{ q.points }} P.</span>
+                  </div>
+                </div>
+                <div class="tools">
+                  <button
+                    class="btn ghost icon sm"
+                    type="button"
+                    [disabled]="first"
+                    (click)="move(i, -1)"
+                    aria-label="Nach oben"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="btn ghost icon sm"
+                    type="button"
+                    [disabled]="last"
+                    (click)="move(i, 1)"
+                    aria-label="Nach unten"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    class="btn ghost icon sm danger"
+                    type="button"
+                    (click)="remove(i)"
+                    aria-label="Entfernen"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </li>
+            } @empty {
+              <li class="empty">Noch keine Fragen. Links ziehen oder unten einzeln hinzufügen.</li>
+            }
+          </ol>
+        </section>
+
+        <details class="card picker">
+          <summary>
+            <strong>Fragen einzeln hinzufügen</strong>
+            <span class="muted small">({{ available().length }} verfügbar)</span>
+          </summary>
+          <div class="row filters">
+            <input
+              type="search"
+              placeholder="Suchen …"
+              [ngModel]="pickerSearch()"
+              (ngModelChange)="pickerSearch.set($event)"
+            />
+            <select [ngModel]="pickerCategory()" (ngModelChange)="pickerCategory.set($event)">
+              <option value="">Alle Kategorien</option>
+              @for (c of catalog.categories(); track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+          <ul class="available">
+            @for (q of available(); track q.id) {
+              <li>
+                <button class="btn icon sm" type="button" (click)="add(q)" aria-label="Hinzufügen">
+                  +
+                </button>
+                <span>{{ q.text }}</span>
+                <span class="chip">{{ catalog.categoryNames()[q.categoryId] }}</span>
+              </li>
+            } @empty {
+              <li class="muted">Keine weiteren Fragen.</li>
+            }
+          </ul>
+        </details>
+      </div>
+    </div>
+  } @else {
+    <div class="card empty">
+      Dieses Quiz gibt es nicht (mehr). <a routerLink="/">Zur Übersicht</a>
+    </div>
+  }
+</div>

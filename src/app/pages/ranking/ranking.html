@@ -1,0 +1,130 @@
+<div class="page">
+  @if (quiz(); as quiz) {
+    <div class="page-head">
+      <div>
+        <a class="muted small no-print" [routerLink]="['/quiz', quiz.id, 'auswertung']"
+          >← Auswertung</a
+        >
+        <h1>Rangliste: {{ quiz.title }}</h1>
+        @if (quiz.subtitle) {
+          <span class="muted">{{ quiz.subtitle }}</span>
+        }
+      </div>
+      <div class="row no-print">
+        <button class="btn" type="button" (click)="exportCsv()">CSV exportieren</button>
+        <button class="btn" type="button" (click)="print()">Drucken</button>
+        <button
+          class="btn brass"
+          type="button"
+          [disabled]="ranking().length === 0"
+          (click)="startPresentation()"
+        >
+          ▶ Siegerehrung
+        </button>
+      </div>
+    </div>
+
+    @if (incomplete() > 0) {
+      <p class="warn no-print">
+        {{ incomplete() }} von {{ quiz.groupCount }} Gruppen sind noch nicht vollständig
+        ausgewertet.
+      </p>
+    }
+
+    @if (tiebreaker(); as t) {
+      <p class="muted small">
+        Bei gleicher Punktzahl entscheidet die Stichfrage „{{ t.text }}“: Die Schätzung mit dem
+        kleinsten Abstand zur Lösung liegt vorn.
+        @if (tiebreakUsed()) {
+          <strong>Sie hat diesmal entschieden.</strong>
+        }
+      </p>
+    }
+    @if (quiz.jokerEnabled) {
+      <p class="muted small">★ = Joker-Kategorie der Gruppe, Punkte dort verdoppelt.</p>
+    }
+
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Platz</th>
+            <th class="left">Gruppe</th>
+            <th>Punkte</th>
+            <th>%</th>
+            @for (c of categories(); track c.categoryId) {
+              <th class="cat" [title]="c.name">
+                {{ c.name }}<br /><span class="muted">/ {{ c.max }}</span>
+              </th>
+            }
+            @if (tiebreaker()) {
+              <th class="cat" title="Abstand der Schätzung bei der Stichfrage">Stichfrage</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of ranking(); track r.group) {
+            <tr [class.podium]="r.rank <= 3">
+              <td class="rank">{{ medal(r) || r.rank + '.' }}</td>
+              <td class="left">
+                <strong>{{ label(r) }}</strong>
+                @if (r.name) {
+                  <span class="muted small"> (Gruppe {{ r.group }})</span>
+                }
+                @if (r.evaluated < quiz.questions.length) {
+                  <span class="chip red no-print">unvollständig</span>
+                }
+              </td>
+              <td class="points">{{ r.points }}</td>
+              <td class="muted">{{ percent(r) }}</td>
+              @for (c of r.byCategory; track c.categoryId) {
+                <td [class.joker]="c.joker" [title]="c.joker ? 'Joker: doppelte Punkte' : ''">
+                  {{ c.points }}
+                  @if (c.joker) {
+                    ★
+                  }
+                </td>
+              }
+              @if (tiebreaker()) {
+                <td class="muted">{{ tiebreakText(r) }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (revealed() !== null) {
+      <div class="stage" (click)="revealNext()">
+        <div class="stage-head">
+          <h1>{{ quiz.title }}</h1>
+          <div class="stage-tools" (click)="$event.stopPropagation()">
+            <button class="btn sm" type="button" (click)="revealPrevious()">Zurück</button>
+            <button class="btn sm" type="button" (click)="stopPresentation()">Beenden (Esc)</button>
+          </div>
+        </div>
+        <ol class="podium-list">
+          @for (r of shown(); track r.group) {
+            <li [class.top]="r.rank <= 3" [class.winner]="r.rank === 1">
+              <span class="p-rank">{{ medal(r) || r.rank + '.' }}</span>
+              <span class="p-name">{{ label(r) }}</span>
+              <span class="p-points">{{ r.points }} <small>Punkte</small></span>
+            </li>
+          }
+        </ol>
+        @if ((revealed() ?? 0) < ranking().length) {
+          <p class="hint">
+            Klick, Leertaste oder → deckt Platz
+            {{ ranking()[ranking().length - (revealed() ?? 0) - 1].rank }} auf
+          </p>
+        } @else {
+          <p class="hint">🎺 Herzlichen Glückwunsch! 🎺</p>
+        }
+      </div>
+    }
+  } @else {
+    <div class="card empty">
+      Dieses Quiz gibt es nicht (mehr). <a routerLink="/">Zur Übersicht</a>
+    </div>
+  }
+</div>

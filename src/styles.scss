@@ -1,1 +1,280 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --navy: #1b2640;
+  --navy-2: #2b3a5e;
+  --brass: #c4921e;
+  --brass-light: #f3e3b8;
+  --bg: #f5f3ee;
+  --card: #ffffff;
+  --ink: #1e1e24;
+  --muted: #6e6e7d;
+  --line: #e2ded4;
+  --green: #187840;
+  --green-light: #dcf2e4;
+  --red: #b3261e;
+  --red-light: #fbe2df;
+  --amber-light: #fdf0cf;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 14px rgb(0 0 0 / 5%);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 0.6rem;
+}
+
+h1 {
+  font-size: 1.7rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+a {
+  color: var(--navy-2);
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.1rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* Knöpfe */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+
+  &:hover:not(:disabled) {
+    border-color: var(--navy-2);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &.primary {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: var(--navy-2);
+    }
+  }
+
+  &.brass {
+    background: var(--brass);
+    border-color: var(--brass);
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  &.danger {
+    color: var(--red);
+
+    &:hover:not(:disabled) {
+      border-color: var(--red);
+      background: var(--red-light);
+    }
+  }
+
+  &.ghost {
+    border-color: transparent;
+    background: transparent;
+
+    &:hover:not(:disabled) {
+      background: rgb(0 0 0 / 5%);
+    }
+  }
+
+  &.sm {
+    padding: 0.2rem 0.55rem;
+    font-size: 0.85rem;
+  }
+
+  &.icon {
+    padding: 0.2rem 0.45rem;
+    min-width: 2rem;
+    justify-content: center;
+  }
+}
+
+/* Formulare */
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+input[type='text'],
+input[type='number'],
+input[type='date'],
+input[type='search'],
+select,
+textarea {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0.4rem 0.6rem;
+  background: #fff;
+  width: 100%;
+
+  &:focus {
+    outline: 2px solid var(--brass);
+    outline-offset: 0;
+    border-color: transparent;
+  }
+}
+
+textarea {
+  resize: vertical;
+}
+
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #ecebf2;
+  color: var(--navy-2);
+  white-space: nowrap;
+
+  &.brass {
+    background: var(--brass-light);
+    color: #7a5a0c;
+  }
+
+  &.green {
+    background: var(--green-light);
+    color: var(--green);
+  }
+
+  &.red {
+    background: var(--red-light);
+    color: var(--red);
+  }
+}
+
+.empty {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--muted);
+}
+
+.hidden-input {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .card {
+    box-shadow: none;
+  }
+}

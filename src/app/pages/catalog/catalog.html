@@ -1,0 +1,239 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Fragenkatalog</h1>
+      <span class="muted"
+        >{{ store.questions().length }} Fragen in {{ store.categories().length }} Kategorien</span
+      >
+    </div>
+    <div class="row">
+      <button class="btn" type="button" (click)="exportCatalog()">Exportieren</button>
+      <button class="btn" type="button" (click)="fileInput.click()">Importieren</button>
+      <input
+        #fileInput
+        class="hidden-input"
+        type="file"
+        accept=".json,application/json"
+        (change)="importCatalog($event)"
+      />
+      <button class="btn" type="button" (click)="restoreDefaults()">
+        Standardfragen wiederherstellen
+      </button>
+      <button class="btn primary" type="button" (click)="newQuestion()">+ Neue Frage</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="card categories">
+      <button class="cat" type="button" [class.active]="!categoryId()" (click)="categoryId.set('')">
+        <span>Alle Kategorien</span>
+        <span class="chip">{{ store.questions().length }}</span>
+      </button>
+      @for (c of store.categories(); track c.id; let first = $first; let last = $last) {
+        <div class="cat-row" [class.active]="categoryId() === c.id">
+          <button class="cat" type="button" (click)="categoryId.set(c.id)">
+            <span>{{ c.name }}</span>
+            <span class="chip">{{ store.countByCategory().get(c.id) ?? 0 }}</span>
+          </button>
+          <div class="cat-tools">
+            <button
+              class="btn ghost icon sm"
+              type="button"
+              [disabled]="first"
+              (click)="store.moveCategory(c.id, -1)"
+              aria-label="Nach oben"
+            >
+              ↑
+            </button>
+            <button
+              class="btn ghost icon sm"
+              type="button"
+              [disabled]="last"
+              (click)="store.moveCategory(c.id, 1)"
+              aria-label="Nach unten"
+            >
+              ↓
+            </button>
+            <button
+              class="btn ghost icon sm"
+              type="button"
+              (click)="editCategory(c)"
+              aria-label="Kategorie bearbeiten"
+            >
+              ✎
+            </button>
+            <button
+              class="btn ghost icon sm danger"
+              type="button"
+              (click)="deleteCategory(c)"
+              aria-label="Kategorie löschen"
+            >
+              🗑
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (editingCategory(); as cat) {
+        <div class="cat-form stack">
+          <label class="field">
+            Name
+            <input type="text" [(ngModel)]="cat.name" placeholder="z. B. Bläserliteratur" />
+          </label>
+          <label class="field">
+            Beschreibung
+            <input type="text" [(ngModel)]="cat.description" />
+          </label>
+          <div class="row">
+            <button class="btn sm" type="button" (click)="editingCategory.set(null)">
+              Abbrechen
+            </button>
+            <button
+              class="btn sm primary"
+              type="button"
+              [disabled]="!cat.name.trim()"
+              (click)="saveCategory(cat)"
+            >
+              Speichern
+            </button>
+          </div>
+        </div>
+      } @else {
+        <button class="btn sm add-cat" type="button" (click)="newCategory()">+ Kategorie</button>
+      }
+    </aside>
+
+    <section class="stack">
+      @if (selectedCategory(); as c) {
+        <div>
+          <h2>{{ c.name }}</h2>
+          @if (c.description) {
+            <p class="muted">{{ c.description }}</p>
+          }
+        </div>
+      }
+
+      <div class="filters row">
+        <input
+          type="search"
+          placeholder="Fragen und Antworten durchsuchen …"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <select [ngModel]="type()" (ngModelChange)="type.set($event)" aria-label="Fragetyp">
+          <option value="all">Alle Typen</option>
+          @for (t of types; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+        <select
+          [ngModel]="difficulty()"
+          (ngModelChange)="difficulty.set(+$event)"
+          aria-label="Schwierigkeit"
+        >
+          <option [ngValue]="0">Alle Schwierigkeiten</option>
+          @for (d of difficulties; track d.value) {
+            <option [ngValue]="d.value">{{ d.label }}</option>
+          }
+        </select>
+      </div>
+
+      @for (q of filtered(); track q.id) {
+        <article class="card question">
+          <div class="q-head">
+            <p class="q-text">{{ q.text }}</p>
+            <div class="row tools">
+              <button class="btn ghost icon sm" type="button" (click)="edit(q)" title="Bearbeiten">
+                ✎
+              </button>
+              <button
+                class="btn ghost icon sm"
+                type="button"
+                (click)="duplicate(q)"
+                title="Als Vorlage für neue Frage"
+              >
+                ⧉
+              </button>
+              <button
+                class="btn ghost icon sm danger"
+                type="button"
+                (click)="deleteQuestion(q)"
+                title="Löschen"
+              >
+                🗑
+              </button>
+            </div>
+          </div>
+
+          @switch (q.type) {
+            @case ('choice') {
+              <ol class="options">
+                @for (o of q.options; track $index; let i = $index) {
+                  <li [class.correct]="i === q.correct">
+                    <strong>{{ letters[i] }}</strong> {{ o }}
+                  </li>
+                }
+              </ol>
+            }
+            @case ('text') {
+              <p class="answer">
+                <span class="chip green">Lösung</span> {{ q.answer }}
+                @if (q.alternatives.length) {
+                  <span class="muted small"> · auch: {{ q.alternatives.join(' · ') }}</span>
+                }
+              </p>
+            }
+            @case ('estimate') {
+              <p class="answer">
+                <span class="chip green">Lösung</span> {{ withUnit(q.answer, q.unit) }}
+              </p>
+            }
+            @case ('action') {
+              @if (q.instructions) {
+                <p class="answer small">{{ q.instructions }}</p>
+              }
+              <p class="answer small">
+                <span class="chip green">{{ scoringLabel(q) }}</span>
+                @if (q.materials) {
+                  <span class="muted"> · Material: {{ q.materials }}</span>
+                }
+              </p>
+            }
+          }
+          @if (q.explanation) {
+            <p class="muted small explanation">{{ q.explanation }}</p>
+          }
+
+          <div class="row meta">
+            @if (!categoryId()) {
+              <span class="chip brass">{{ store.categoryNames()[q.categoryId] ?? '–' }}</span>
+            }
+            <span class="chip" [class.brass]="q.type === 'action'">{{ typeLabel(q) }}</span>
+            <span class="chip">{{ difficultyLabel(q) }}</span>
+            <span class="chip">{{ q.points }} {{ q.points === 1 ? 'Punkt' : 'Punkte' }}</span>
+            @if (!store.isDefault(q)) {
+              <span class="chip green">eigene Frage</span>
+            }
+          </div>
+        </article>
+      } @empty {
+        <div class="card empty">
+          Keine Fragen gefunden.
+          <div>
+            <button class="btn primary" type="button" (click)="newQuestion()">+ Neue Frage</button>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+</div>
+
+@if (editing(); as e) {
+  <app-question-editor
+    [question]="e.question"
+    [isNew]="e.isNew"
+    [categories]="store.categories()"
+    (saved)="saveQuestion($event)"
+    (cancelled)="editing.set(null)"
+  />
+}

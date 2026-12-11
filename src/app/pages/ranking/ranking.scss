@@ -1,0 +1,159 @@
+.warn {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--amber-light);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  padding: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.55rem 0.7rem;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+
+  th {
+    font-size: 0.8rem;
+    color: var(--muted);
+    background: #f6f5f1;
+  }
+
+  th.cat {
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .left {
+    text-align: left;
+  }
+
+  .rank {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  .joker {
+    font-weight: 700;
+    color: var(--brass);
+  }
+
+  .points {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--navy);
+  }
+
+  tr.podium {
+    background: #fffaf0;
+  }
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(circle at 50% 0%, #34477a, var(--navy) 70%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 3rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.stage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h1 {
+    font-size: 2.4rem;
+    color: var(--brass);
+  }
+}
+
+.stage-tools {
+  display: flex;
+  gap: 0.5rem;
+  cursor: default;
+}
+
+.podium-list {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  flex: 1;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.7rem 1.4rem;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 8%);
+    font-size: 1.6rem;
+    animation: pop 0.5s ease-out;
+
+    &.top {
+      background: rgb(196 146 30 / 25%);
+      font-size: 2.1rem;
+    }
+
+    &.winner {
+      background: var(--brass);
+      color: var(--navy);
+      font-size: 2.8rem;
+      font-weight: 800;
+      animation: pop 0.8s cubic-bezier(0.2, 1.6, 0.4, 1);
+    }
+  }
+}
+
+.p-rank {
+  width: 4.5rem;
+  text-align: center;
+}
+
+.p-name {
+  flex: 1;
+}
+
+.p-points {
+  font-weight: 800;
+
+  small {
+    font-size: 0.5em;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+}
+
+.hint {
+  text-align: center;
+  opacity: 0.7;
+  font-size: 1.1rem;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
